@@ -25,6 +25,7 @@ import OrderTracking from "./pages/OrderTracking";
 import BeltBuilder from "./pages/BeltBuilder";
 import Admin from "./pages/Admin";
 import NotFound from "./pages/NotFound";
+import WesternConcierge from "./components/WesternConcierge";
 
 const AppContent = () => {
   const location = useLocation();
@@ -43,6 +44,7 @@ const AppContent = () => {
     <>
       <Header />
       <MinimizablePlayer currentProductId={currentProductId} hideOnHero={true} />
+      <WesternConcierge />
       <Routes>
         <Route path="/" element={<Home />} />
         <Route path="/products" element={<Products />} />
