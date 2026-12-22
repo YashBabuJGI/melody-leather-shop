@@ -7,7 +7,7 @@ import { Check, ShoppingCart, Info, Ruler, GitCompare } from 'lucide-react';
 import { supabase } from '@/integrations/supabase/client';
 import { Product } from '@/types/product';
 import { useCart } from '@/contexts/CartContext';
-import { Link } from 'react-router-dom';
+import { useLocation } from 'react-router-dom';
 import SizingGuideModal from '@/components/SizingGuideModal';
 import BeltVisualizer3D from '@/components/BeltVisualizer3D';
 import BeltCompareMode from '@/components/BeltCompareMode';
@@ -82,6 +82,15 @@ const beltStraps: BeltStrap[] = [
 const sizes = ['28"', '30"', '32"', '34"', '36"', '38"', '40"', '42"', '44"', '46"'];
 
 export default function BeltBuilder() {
+  const location = useLocation();
+  const conciergeConfiguration = (location.state as {
+    conciergeConfiguration?: {
+      strapId?: string | null;
+      buckleId?: string | null;
+      size?: string | null;
+      gender?: 'male' | 'female' | null;
+    };
+  } | null)?.conciergeConfiguration;
   const [buckles, setBuckles] = useState<Product[]>([]);
   const [selectedStrap, setSelectedStrap] = useState<BeltStrap>(beltStraps[0]);
   const [selectedBuckle, setSelectedBuckle] = useState<Product | null>(null);
@@ -95,6 +104,22 @@ export default function BeltBuilder() {
   useEffect(() => {
     fetchBuckles();
   }, []);
+
+  useEffect(() => {
+    if (!conciergeConfiguration) return;
+    if (buckles.length === 0 && conciergeConfiguration.buckleId) return;
+
+    const strap = beltStraps.find((item) => item.id === conciergeConfiguration.strapId);
+    const buckle = buckles.find((item) => item.id === conciergeConfiguration.buckleId);
+    const size = sizes.find((item) => item === conciergeConfiguration.size);
+
+    if (strap) setSelectedStrap(strap);
+    if (buckle) setSelectedBuckle(buckle);
+    if (size) setSelectedSize(size);
+    if (conciergeConfiguration.gender === 'male' || conciergeConfiguration.gender === 'female') {
+      setSelectedGender(conciergeConfiguration.gender);
+    }
+  }, [buckles, location.key]);
 
   const fetchBuckles = async () => {
     try {

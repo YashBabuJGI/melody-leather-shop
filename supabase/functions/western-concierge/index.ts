@@ -77,29 +77,29 @@ function jsonResponse(body: unknown, status = 200) {
 
 function getSources(response: ResponsesResponse<typeof MODEL>) {
   const found = new Map<string, { url: string; label: string }>();
+  const addSource = (url: string) => {
+    try {
+      const parsed = new URL(url);
+      if (parsed.protocol !== 'https:' && parsed.protocol !== 'http:') return;
+      if (!found.has(parsed.href)) {
+        found.set(parsed.href, { url: parsed.href, label: parsed.hostname.replace(/^www\./, '') });
+      }
+    } catch {
+      // Ignore malformed remote source URLs.
+    }
+  };
+
   for (const item of response.output) {
     if (item.type === 'web_search_call' && item.action?.type === 'search') {
       for (const source of item.action.sources ?? []) {
-        if (!found.has(source.url)) {
-          try {
-            found.set(source.url, { url: source.url, label: new URL(source.url).hostname.replace(/^www\./, '') });
-          } catch {
-            // Ignore malformed remote source URLs.
-          }
-        }
+        addSource(source.url);
       }
     }
     if (item.type === 'message') {
       for (const part of item.content) {
         if (part.type !== 'output_text') continue;
         for (const annotation of part.annotations) {
-          if ('url' in annotation && typeof annotation.url === 'string' && !found.has(annotation.url)) {
-            try {
-              found.set(annotation.url, { url: annotation.url, label: new URL(annotation.url).hostname.replace(/^www\./, '') });
-            } catch {
-              // Ignore malformed remote citation URLs.
-            }
-          }
+          if ('url' in annotation && typeof annotation.url === 'string') addSource(annotation.url);
         }
       }
     }
@@ -253,7 +253,7 @@ LIVE CATALOGUE (the only source for store product claims): ${catalogPrompt}`;
         remote: error.remote,
         ids: error.ids,
       });
-      if (error.code === 'rate_limit') return jsonResponse({ error: 'The concierge is busy. Please try again in a little while.' }, 429);
+      if (error.code === 'rate_limited') return jsonResponse({ error: 'The concierge is busy. Please try again in a little while.' }, 429);
       if (error.code === 'payment_required') return jsonResponse({ error: 'The concierge is temporarily unavailable.' }, 402);
       if (error.code === 'permission_denied') return jsonResponse({ error: 'Search is temporarily unavailable. Please try a product question instead.' }, 403);
     } else {
